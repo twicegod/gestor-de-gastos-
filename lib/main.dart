@@ -117,18 +117,23 @@ class _AppShellState extends State<AppShell> {
     BudgetScreen(),
   ];
 
+  bool _cargando = true;
+
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      if (mounted) context.read<ExpenseProvider>().init();
+    Future.microtask(() async {
+      await context.read<ExpenseProvider>().init();
+      if (mounted) setState(() => _cargando = false);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_currentIndex],
+      body: _cargando
+          ? const Center(child: CircularProgressIndicator())
+          : _screens[_currentIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (i) => setState(() => _currentIndex = i),

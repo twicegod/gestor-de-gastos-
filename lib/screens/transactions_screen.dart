@@ -300,7 +300,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
           // Cabecera de tabla
           Container(
-            color: Colors.grey[100],
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: const Row(
               children: [
@@ -362,7 +362,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                       Text(DateFormat('d MMM yyyy', 'es').format(e.date),
                                           style: const TextStyle(fontSize: 12)),
                                       Text(e.paymentMethod,
-                                          style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                          style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
                                     ],
                                   ),
                                 ),
@@ -375,7 +375,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                           style: const TextStyle(fontSize: 12),
                                           overflow: TextOverflow.ellipsis),
                                       Text(cat?.name ?? '',
-                                          style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                          style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
                                     ],
                                   ),
                                 ),
@@ -401,9 +401,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
           // Footer totales
           Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Colors.grey, width: 0.5)),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              border: Border(
+                  top: BorderSide(
+                      color: Theme.of(context).dividerColor, width: 0.5)),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
@@ -412,7 +414,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Registros', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      Text('Registros', style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
                       Text('${filtered.length}', style: const TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),

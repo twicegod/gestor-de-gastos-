@@ -48,7 +48,7 @@ class BudgetScreen extends StatelessWidget {
           // Header mes
           Container(
             width: double.infinity,
-            color: Colors.grey[200],
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               monthLabel,
@@ -121,7 +121,7 @@ class BudgetScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     'Gastado ${fmt.format(spent)}',
-                                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                    style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor),
                                   ),
                                   const Spacer(),
                                   Text(
@@ -134,10 +134,15 @@ class BudgetScreen extends StatelessWidget {
                                       color: over ? kExpense : kIncome,
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
-                                  GestureDetector(
-                                    onTap: () => provider.deleteBudget(budget.id),
-                                    child: const Icon(Icons.close, size: 14, color: Colors.grey),
+                                  IconButton(
+                                    icon: const Icon(Icons.close, size: 18),
+                                    color: Theme.of(context).hintColor,
+                                    tooltip: 'Quitar límite',
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(
+                                        minWidth: 40, minHeight: 40),
+                                    onPressed: () =>
+                                        _confirmarQuitarLimite(context, cat.name, budget.id),
                                   ),
                                 ],
                               ),
@@ -175,6 +180,28 @@ class BudgetScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmarQuitarLimite(
+      BuildContext context, String nombre, String budgetId) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Quitar límite'),
+        content: Text('¿Quitar el presupuesto de $nombre de este mes?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Quitar')),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await context.read<ExpenseProvider>().deleteBudget(budgetId);
+    }
   }
 
   void _showSetBudgetDialog(BuildContext context, Category cat) {

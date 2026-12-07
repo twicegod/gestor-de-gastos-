@@ -13,23 +13,21 @@ class ExpenseProvider extends ChangeNotifier {
   List<Category> _categories = [];
   List<Budget> _budgets = [];
 
-  String? _filterCategoryId;
   DateTime _filterMonth = DateTime(DateTime.now().year, DateTime.now().month);
 
   // Devuelve todos los gastos sin filtro de categoría ni mes (para la pantalla de transacciones)
   List<Expense> get allExpenses => List.unmodifiable(_expenses);
 
-  // Devuelve gastos del mes activo (para dashboard/informes/presupuesto)
-  List<Expense> get expenses => _expenses.where((e) {
-        final matchCat = _filterCategoryId == null || e.categoryId == _filterCategoryId;
-        final matchMonth = e.date.year == _filterMonth.year && e.date.month == _filterMonth.month;
-        return matchCat && matchMonth;
-      }).toList();
+  // Devuelve gastos del mes activo (para dashboard/informes/presupuesto).
+  // El filtro por categoría es local a la pantalla de transacciones.
+  List<Expense> get expenses => _expenses
+      .where((e) =>
+          e.date.year == _filterMonth.year && e.date.month == _filterMonth.month)
+      .toList();
 
   List<Category> get categories => _categories;
   List<Budget> get budgets => _budgets;
   DateTime get filterMonth => _filterMonth;
-  String? get filterCategoryId => _filterCategoryId;
 
   Future<void> init() async {
     await _db.seedDefaults();
@@ -42,11 +40,6 @@ class ExpenseProvider extends ChangeNotifier {
   void setFilterMonth(DateTime month) {
     _filterMonth = DateTime(month.year, month.month);
     loadBudgets();
-    notifyListeners();
-  }
-
-  void setFilterCategory(String? categoryId) {
-    _filterCategoryId = categoryId;
     notifyListeners();
   }
 
@@ -105,6 +98,11 @@ class ExpenseProvider extends ChangeNotifier {
     await loadCategories();
   }
 
+  Future<void> updateCategory(Category category) async {
+    await _db.insertCategory(category); // insertCategory reemplaza por id
+    await loadCategories();
+  }
+
   Future<void> deleteCategory(String id) async {
     await _db.deleteCategory(id);
     await loadCategories();
@@ -134,19 +132,43 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   // ── ESTADÍSTICAS (mes activo) ────────────────────────────────
-  double get totalCurrentMonth => expenses.fold(0, (s, e) => s + e.amount);
+  // Las tres agregaciones excluyen los ingresos: solo suman gastos.
+  double get totalCurrentMonth =>
+      expenses.where((e) => !e.isIncome).fold(0, (s, e) => s + e.amount);
 
   Map<String, double> get totalByCategory {
     final Map<String, double> result = {};
     for (final e in expenses) {
+      if (e.isIncome) continue;
       result[e.categoryId] = (result[e.categoryId] ?? 0) + e.amount;
     }
     return result;
   }
 
   double spentInCategory(String categoryId) => expenses
-      .where((e) => e.categoryId == categoryId)
+      .where((e) => e.categoryId == categoryId && !e.isIncome)
       .fold(0, (s, e) => s + e.amount);
+
+  /// Gasto acumulado de una categoría en un mes concreto, sin depender del
+  /// mes que esté mirando la pantalla.
+  double spentInCategoryOn(String categoryId, int year, int month) => _expenses
+      .where((e) =>
+          e.categoryId == categoryId &&
+          !e.isIncome &&
+          e.date.year == year &&
+          e.date.month == month)
+      .fold(0, (s, e) => s + e.amount);
+
+  /// Presupuesto de una categoría en un mes concreto.
+  Future<Budget?> budgetForCategoryOn(
+      String categoryId, int year, int month) async {
+    final lista = await _db.getBudgets(month, year);
+    try {
+      return lista.firstWhere((b) => b.categoryId == categoryId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Budget? budgetForCategory(String categoryId) {
     try {

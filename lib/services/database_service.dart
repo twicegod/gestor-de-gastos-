@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/expense.dart';
 import '../models/category.dart';
@@ -16,6 +17,21 @@ class DatabaseService {
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
+  /// Decodifica una lista de registros descartando los que estén dañados,
+  /// para que un solo dato corrupto no impida leer todos los demás.
+  List<T> _decodificar<T>(
+      List<String> raw, T Function(Map<String, dynamic>) desde) {
+    final salida = <T>[];
+    for (final s in raw) {
+      try {
+        salida.add(desde(jsonDecode(s) as Map<String, dynamic>));
+      } catch (e) {
+        debugPrint('Registro ignorado por estar dañado: $e');
+      }
+    }
+    return salida;
+  }
+
   // ── INIT: inserta categorías por defecto solo la primera vez ──
   Future<void> seedDefaults() async {
     final prefs = await _prefs;
@@ -29,7 +45,7 @@ class DatabaseService {
   Future<List<Category>> getCategories() async {
     final prefs = await _prefs;
     final raw = prefs.getStringList(_keyCat) ?? [];
-    return raw.map((s) => Category.fromMap(jsonDecode(s))).toList();
+    return _decodificar(raw, Category.fromMap);
   }
 
   Future<void> insertCategory(Category category) async {
@@ -53,7 +69,7 @@ class DatabaseService {
   Future<List<Expense>> getExpenses() async {
     final prefs = await _prefs;
     final raw = prefs.getStringList(_keyExp) ?? [];
-    final list = raw.map((s) => Expense.fromMap(jsonDecode(s))).toList();
+    final list = _decodificar(raw, Expense.fromMap);
     list.sort((a, b) => b.date.compareTo(a.date));
     return list;
   }
@@ -81,8 +97,7 @@ class DatabaseService {
   Future<List<Budget>> getBudgets(int month, int year) async {
     final prefs = await _prefs;
     final raw = prefs.getStringList(_keyBud) ?? [];
-    return raw
-        .map((s) => Budget.fromMap(jsonDecode(s)))
+    return _decodificar(raw, Budget.fromMap)
         .where((b) => b.month == month && b.year == year)
         .toList();
   }
@@ -90,8 +105,14 @@ class DatabaseService {
   Future<void> insertBudget(Budget budget) async {
     final prefs = await _prefs;
     final raw = prefs.getStringList(_keyBud) ?? [];
-    final list = raw.map((s) => Budget.fromMap(jsonDecode(s))).toList();
-    list.removeWhere((b) => b.id == budget.id);
+    final list = _decodificar(raw, Budget.fromMap);
+    // Deduplica por la clave natural (categoría + mes + año), no solo por id:
+    // así no se pueden crear dos presupuestos para el mismo período.
+    list.removeWhere((b) =>
+        b.id == budget.id ||
+        (b.categoryId == budget.categoryId &&
+            b.month == budget.month &&
+            b.year == budget.year));
     list.add(budget);
     await prefs.setStringList(
         _keyBud, list.map((b) => jsonEncode(b.toMap())).toList());
@@ -100,7 +121,7 @@ class DatabaseService {
   Future<void> deleteBudget(String id) async {
     final prefs = await _prefs;
     final raw = prefs.getStringList(_keyBud) ?? [];
-    final list = raw.map((s) => Budget.fromMap(jsonDecode(s))).toList();
+    final list = _decodificar(raw, Budget.fromMap);
     list.removeWhere((b) => b.id == id);
     await prefs.setStringList(
         _keyBud, list.map((b) => jsonEncode(b.toMap())).toList());

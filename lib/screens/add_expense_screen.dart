@@ -86,38 +86,72 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         isIncome: _isIncome,
         note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
       );
-      // Alerta de presupuesto al agregar gasto
-      if (!_isIncome && mounted) {
-        final budget = provider.budgetForCategory(_selectedCategoryId!);
-        if (budget != null) {
-          final spent = provider.spentInCategory(_selectedCategoryId!);
-          if (spent >= budget.limit) {
-            final cat = provider.categoryById(_selectedCategoryId!);
-            await showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Row(children: [
-                  Icon(Icons.warning_amber_rounded, color: Colors.orange),
-                  SizedBox(width: 8),
-                  Text('Presupuesto superado'),
-                ]),
-                content: Text(
-                  'Has superado el presupuesto de ${cat?.name ?? 'esta categoría'}.\n'
-                  'Gastado: \$${spent.toStringAsFixed(0)} / Límite: \$${budget.limit.toStringAsFixed(0)}',
-                ),
-                actions: [
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Entendido'),
-                  ),
-                ],
-              ),
-            );
-          }
-        }
-      }
+    }
+
+    // El aviso corre tanto al crear como al editar, y siempre sobre el mes
+    // de la propia transacción, no sobre el mes que muestre la pantalla.
+    if (!_isIncome && mounted) {
+      await _avisarPresupuesto(provider);
     }
     if (mounted) Navigator.pop(context);
+  }
+
+  /// Avisa cuando el gasto del mes se acerca, alcanza o supera el límite
+  /// fijado para la categoría.
+  Future<void> _avisarPresupuesto(ExpenseProvider provider) async {
+    final budget = await provider.budgetForCategoryOn(
+        _selectedCategoryId!, _date.year, _date.month);
+    if (budget == null || budget.limit <= 0 || !mounted) return;
+
+    final gastado =
+        provider.spentInCategoryOn(_selectedCategoryId!, _date.year, _date.month);
+    final pct = gastado / budget.limit;
+    final nombre =
+        provider.categoryById(_selectedCategoryId!)?.name ?? 'esta categoría';
+    final mes = DateFormat('MMMM', 'es').format(_date);
+
+    String titulo;
+    String detalle;
+    Color color;
+    if (gastado > budget.limit) {
+      titulo = 'Presupuesto superado';
+      color = kExpense;
+      detalle = 'Te pasaste por \$${(gastado - budget.limit).toStringAsFixed(0)} '
+          'del presupuesto de $nombre en $mes.';
+    } else if (gastado == budget.limit) {
+      titulo = 'Presupuesto alcanzado';
+      color = Colors.orange;
+      detalle = 'Llegaste justo al límite de $nombre en $mes.';
+    } else if (pct >= 0.8) {
+      titulo = 'Te estás acercando al límite';
+      color = Colors.orange;
+      detalle = 'Ya usaste el ${(pct * 100).toStringAsFixed(0)} % del '
+          'presupuesto de $nombre en $mes.';
+    } else {
+      return; // todavía lejos del límite: no se molesta al usuario
+    }
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(children: [
+          Icon(Icons.warning_amber_rounded, color: color),
+          const SizedBox(width: 8),
+          Expanded(child: Text(titulo)),
+        ]),
+        content: Text(
+          '$detalle\n'
+          'Gastado: \$${gastado.toStringAsFixed(0)} / '
+          'Límite: \$${budget.limit.toStringAsFixed(0)}',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Entendido'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showError(String msg) {
@@ -155,7 +189,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: Theme.of(context).dividerColor,
                   borderRadius: BorderRadius.circular(2)),
             ),
             Padding(
@@ -199,7 +233,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                       decoration: BoxDecoration(
                         color: selected
                             ? Color(cat.color).withValues(alpha: 0.15)
-                            : Colors.grey[100],
+                            : Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(12),
                         border: selected
                             ? Border.all(color: Color(cat.color), width: 2)
@@ -366,7 +400,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   ),
                   decoration: InputDecoration(
                     labelText: 'Monto',
-                    labelStyle: const TextStyle(color: Colors.grey, fontSize: 14),
+                    labelStyle: TextStyle(color: Theme.of(context).hintColor, fontSize: 14),
                     prefixText: '\$ ',
                     prefixStyle: TextStyle(
                         fontSize: 24, fontWeight: FontWeight.bold, color: _isIncome ? kIncome : kExpense),
@@ -374,7 +408,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     focusedBorder: const UnderlineInputBorder(
                         borderSide: BorderSide(color: kPrimary, width: 2)),
                     hintText: '0',
-                    hintStyle: const TextStyle(color: Colors.grey, fontSize: 32),
+                    hintStyle: TextStyle(color: Theme.of(context).hintColor, fontSize: 32),
                   ),
                   onChanged: (v) {
                     final num = double.tryParse(v.replaceAll(',', '.'));
@@ -404,7 +438,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   leading: CircleAvatar(
                     backgroundColor: selectedCat != null
                         ? Color(selectedCat.color).withValues(alpha: 0.2)
-                        : Colors.grey[200],
+                        : Theme.of(context).colorScheme.surfaceContainerHighest,
                     child: Text(
                       selectedCat?.icon ?? '📦',
                       style: const TextStyle(fontSize: 20),
@@ -413,7 +447,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   title: Text(
                     selectedCat?.name ?? 'Seleccionar categoría',
                     style: TextStyle(
-                      color: selectedCat == null ? Colors.grey : null,
+                      color: selectedCat == null ? Theme.of(context).hintColor : null,
                     ),
                   ),
                   subtitle: const Text('Categoría'),
@@ -468,7 +502,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                           Icons.chevron_right,
                           color: _date.day == DateTime.now().day &&
                                   _date.month == DateTime.now().month
-                              ? Colors.grey
+                              ? Theme.of(context).hintColor
                               : kPrimary,
                         ),
                         onPressed: () => _changeDate(1),
@@ -533,7 +567,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
             width: 40, height: 4,
-            decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)),
+            decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2)),
           ),
           const Padding(
             padding: EdgeInsets.all(16),

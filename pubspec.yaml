@@ -1,5 +1,5 @@
 name: gestor_de_gastos
-description: "A new Flutter project."
+description: "Gestor de gastos personales: registra ingresos y gastos por categoría, fija presupuestos mensuales y genera informes exportables a PDF."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

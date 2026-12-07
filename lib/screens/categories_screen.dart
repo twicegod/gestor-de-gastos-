@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../main.dart';
 import '../providers/expense_provider.dart';
+import '../models/category.dart';
 
 class CategoriesScreen extends StatelessWidget {
   const CategoriesScreen({super.key});
@@ -29,6 +30,9 @@ class CategoriesScreen extends StatelessWidget {
         itemBuilder: (context, i) {
           final cat = categories[i];
           return GestureDetector(
+            onTap: cat.isDefault
+                ? null
+                : () => _showAddDialog(context, editando: cat),
             onLongPress: cat.isDefault
                 ? null
                 : () => _confirmDelete(context, cat.id, cat.name),
@@ -77,10 +81,11 @@ class CategoriesScreen extends StatelessWidget {
     );
   }
 
-  void _showAddDialog(BuildContext context) {
-    final nameCtrl = TextEditingController();
-    String selectedIcon = '💰';
-    int selectedColor = 0xFF1565C0;
+  /// Sirve para crear una categoría nueva y para editar una existente.
+  void _showAddDialog(BuildContext context, {Category? editando}) {
+    final nameCtrl = TextEditingController(text: editando?.name ?? '');
+    String selectedIcon = editando?.icon ?? '💰';
+    int selectedColor = editando?.color ?? 0xFF1565C0;
 
     const icons = ['💰', '🛒', '🎁', '✈️', '🏋️', '🎓', '💻', '🐾', '🌮', '🎵', '🏠', '💊', '⚽', '🎨', '🚙'];
     const colors = [
@@ -92,7 +97,7 @@ class CategoriesScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('Nueva categoría'),
+          title: Text(editando == null ? 'Nueva categoría' : 'Editar categoría'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -117,7 +122,7 @@ class CategoriesScreen extends StatelessWidget {
                         color: selectedIcon == ic ? kPrimary.withValues(alpha: 0.1) : null,
                         border: selectedIcon == ic
                             ? Border.all(color: kPrimary, width: 2)
-                            : Border.all(color: Colors.grey[300]!),
+                            : Border.all(color: Theme.of(context).dividerColor),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(ic, style: const TextStyle(fontSize: 22)),
@@ -158,10 +163,21 @@ class CategoriesScreen extends StatelessWidget {
             FilledButton(
               onPressed: () {
                 if (nameCtrl.text.trim().isEmpty) return;
-                context.read<ExpenseProvider>().addCategory(
+                final provider = context.read<ExpenseProvider>();
+                if (editando == null) {
+                  provider.addCategory(
+                      name: nameCtrl.text.trim(),
+                      icon: selectedIcon,
+                      color: selectedColor);
+                } else {
+                  provider.updateCategory(Category(
+                    id: editando.id,
                     name: nameCtrl.text.trim(),
                     icon: selectedIcon,
-                    color: selectedColor);
+                    color: selectedColor,
+                    isDefault: editando.isDefault,
+                  ));
+                }
                 Navigator.pop(ctx);
               },
               child: const Text('Guardar'),

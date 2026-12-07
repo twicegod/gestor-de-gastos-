@@ -69,10 +69,10 @@ class ReportsScreen extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.pie_chart_outline, size: 64, color: Colors.grey[300]),
+                  Icon(Icons.pie_chart_outline, size: 64, color: Theme.of(context).disabledColor),
                   const SizedBox(height: 16),
-                  const Text('Sin gastos en este período',
-                      style: TextStyle(color: Colors.grey)),
+                  Text('Sin gastos en este período',
+                      style: TextStyle(color: Theme.of(context).hintColor)),
                 ],
               ),
             )
@@ -92,7 +92,7 @@ class ReportsScreen extends StatelessWidget {
                                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                             const Spacer(),
                             Text(monthLabel,
-                                style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
                           ],
                         ),
                         const SizedBox(height: 16),
@@ -112,7 +112,7 @@ class ReportsScreen extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text('Total',
-                                      style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+                                      style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
                                   Text(
                                     fmt.format(total),
                                     style: const TextStyle(
@@ -160,7 +160,7 @@ class ReportsScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Row(
@@ -183,7 +183,7 @@ class ReportsScreen extends StatelessWidget {
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
-                      side: BorderSide(color: Colors.grey[200]!),
+                      side: BorderSide(color: Theme.of(context).dividerColor),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -219,7 +219,7 @@ class ReportsScreen extends StatelessWidget {
                                 child: Text(
                                   '${pct.toStringAsFixed(1)}%',
                                   textAlign: TextAlign.right,
-                                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                                  style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
                                 ),
                               ),
                             ],

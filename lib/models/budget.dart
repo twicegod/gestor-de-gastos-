@@ -24,7 +24,7 @@ class Budget {
   factory Budget.fromMap(Map<String, dynamic> map) => Budget(
         id: map['id'],
         categoryId: map['categoryId'],
-        limit: map['limit'],
+        limit: (map['limit'] as num).toDouble(),
         month: map['month'],
         year: map['year'],
       );

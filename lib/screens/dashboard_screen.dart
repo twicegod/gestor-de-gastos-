@@ -118,7 +118,7 @@ class DashboardScreen extends StatelessWidget {
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(color: Colors.grey[200]!),
+                  side: BorderSide(color: Theme.of(context).dividerColor),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -170,7 +170,7 @@ class DashboardScreen extends StatelessWidget {
                 const Text('Últimas transacciones',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 Text('${expenses.length} en total',
-                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
               ],
             ),
             const SizedBox(height: 10),
@@ -181,10 +181,10 @@ class DashboardScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(32),
                 child: Column(
                   children: [
-                    Icon(Icons.receipt_long_outlined, size: 48, color: Colors.grey[300]),
+                    Icon(Icons.receipt_long_outlined, size: 48, color: Theme.of(context).disabledColor),
                     const SizedBox(height: 12),
-                    const Text('Sin gastos este mes',
-                        style: TextStyle(color: Colors.grey)),
+                    Text('Sin gastos este mes',
+                        style: TextStyle(color: Theme.of(context).hintColor)),
                   ],
                 ),
               ),
@@ -246,7 +246,7 @@ class _ExpenseTile extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Colors.grey[200]!),
+        side: BorderSide(color: Theme.of(context).dividerColor),
       ),
       child: ListTile(
         onTap: () => Navigator.push(

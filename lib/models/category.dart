@@ -13,6 +13,14 @@ class Category {
     this.isDefault = false,
   });
 
+  Category copyWith({String? name, String? icon, int? color}) => Category(
+        id: id,
+        name: name ?? this.name,
+        icon: icon ?? this.icon,
+        color: color ?? this.color,
+        isDefault: isDefault,
+      );
+
   Map<String, dynamic> toMap() => {
         'id': id,
         'name': name,
